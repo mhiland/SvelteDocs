@@ -11,17 +11,23 @@
 
 import { buildContentBundle } from './index.js'
 
+// Flags that take a value → the args key they populate.
+const VALUE_FLAGS = {
+  '--repo': 'repoUrl',
+  '--local': 'local',
+  '--out': 'outDir',
+  '--base-path': 'basePath',
+  '--content-base-url': 'contentBaseUrl',
+  '--work-dir': 'workDir',
+}
+
 function parseArgs(argv) {
   const args = {}
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i]
-    if (a === '--repo') args.repoUrl = argv[++i]
-    else if (a === '--local') args.local = argv[++i]
-    else if (a === '--out') args.outDir = argv[++i]
-    else if (a === '--base-path') args.basePath = argv[++i]
-    else if (a === '--content-base-url') args.contentBaseUrl = argv[++i]
-    else if (a === '--work-dir') args.workDir = argv[++i]
-    else if (a === '-h' || a === '--help') args.help = true
+  const rest = [...argv]
+  while (rest.length) {
+    const a = rest.shift()
+    if (a === '-h' || a === '--help') args.help = true
+    else if (VALUE_FLAGS[a]) args[VALUE_FLAGS[a]] = rest.shift()
   }
   return args
 }

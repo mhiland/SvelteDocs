@@ -65,7 +65,7 @@ export class DocsRouter {
 // Parse a pathname into { version, page } given the manifest's known versions.
 // `latest` is un-prefixed; tagged versions appear as the first path segment.
 export function parseRoute(pathname, basePath, versionSlugs) {
-  let rest = pathname.slice(basePath.length).replace(/^\/+/, '').replace(/\/+$/, '')
+  const rest = trimSlashes(pathname.slice(basePath.length))
   const segs = rest ? rest.split('/') : []
   let version = 'latest'
   if (segs.length && versionSlugs.includes(segs[0]) && segs[0] !== 'latest') {
@@ -73,4 +73,13 @@ export function parseRoute(pathname, basePath, versionSlugs) {
   }
   const page = segs.length ? segs.join('/') : 'index'
   return { version, page }
+}
+
+// Trim leading and trailing '/' without a regex — linear and ReDoS-proof.
+function trimSlashes(s) {
+  let start = 0
+  let end = s.length
+  while (start < end && s[start] === '/') start++
+  while (end > start && s[end - 1] === '/') end--
+  return s.slice(start, end)
 }

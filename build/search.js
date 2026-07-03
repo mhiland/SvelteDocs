@@ -3,12 +3,17 @@
 // independent of FlexSearch's internal export format.
 
 function stripHtml(html) {
-  return html
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&[a-z]+;/gi, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
+  return (
+    html
+      // Drop <style>…</style> blocks (tag + CSS text). Uses an unrolled "tempered
+      // greedy token" so matching is linear (no catastrophic backtracking / ReDoS)
+      // even on adversarial input, unlike a lazy `[\s\S]*?`.
+      .replace(/<style\b[^>]*>[^<]*(?:<(?!\/style>)[^<]*)*<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&[a-z]+;/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+  )
 }
 
 export function buildSearchDocs(pages) {

@@ -76,28 +76,33 @@ function collectToc(store) {
 // asset (like <img> srcs) and marked `download`, so the in-app router ignores
 // the click (it only hijacks links without a `download` attr) and the browser
 // fetches the file instead of routing to a missing page.
-function rewriteLinks({ basePath, versionPrefix, currentDir, assetBaseUrl }) {
+function rewriteLinks(opts) {
   return (tree) => {
-    visit(tree, 'element', (node) => {
-      if (node.tagName !== 'a' || !node.properties) return
-      const href = node.properties.href
-      if (typeof href !== 'string' || !href) return
-      if (/^[a-z]+:/i.test(href) || href.startsWith('/') || href.startsWith('#')) return
-      const [pathPart, hash = ''] = href.split('#')
-      if (isAssetLink(pathPart)) {
-        const resolved = resolveAssetPath(currentDir, pathPart)
-        if (!resolved) return
-        node.properties.href = `${assetBaseUrl}/${resolved}`
-        node.properties.download = ''
-        return
-      }
-      const slug = resolveSlug(currentDir, pathPart)
-      if (slug === null) return
-      node.properties.href =
-        `${basePath}${versionPrefix}/${slug}`.replace(/\/index$/, '') + (hash ? `#${hash}` : '')
-      node.properties['data-docs-link'] = ''
-    })
+    visit(tree, 'element', (node) => rewriteLinkNode(node, opts))
   }
+}
+
+// Rewrite a single <a> node in place. Non-anchor, absolute, external and in-page
+// (#) links are left untouched; relative asset links become downloadable bundle
+// URLs and relative page links become absolute in-app doc URLs.
+function rewriteLinkNode(node, { basePath, versionPrefix, currentDir, assetBaseUrl }) {
+  if (node.tagName !== 'a' || !node.properties) return
+  const href = node.properties.href
+  if (typeof href !== 'string' || !href) return
+  if (/^[a-z]+:/i.test(href) || href.startsWith('/') || href.startsWith('#')) return
+  const [pathPart, hash = ''] = href.split('#')
+  if (isAssetLink(pathPart)) {
+    const resolved = resolveAssetPath(currentDir, pathPart)
+    if (!resolved) return
+    node.properties.href = `${assetBaseUrl}/${resolved}`
+    node.properties.download = ''
+    return
+  }
+  const slug = resolveSlug(currentDir, pathPart)
+  if (slug === null) return
+  node.properties.href =
+    `${basePath}${versionPrefix}/${slug}`.replace(/\/index$/, '') + (hash ? `#${hash}` : '')
+  node.properties['data-docs-link'] = ''
 }
 
 // A relative link target is a doc page if it's extensionless (e.g. ./npm) or

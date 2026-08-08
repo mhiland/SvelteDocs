@@ -47,10 +47,19 @@ workflow:
   auto_cancel:
     on_new_commit: interruptible
 
+# OCI pull-through mirror for CI container images. Bare Docker Hub names only
+# work while the runner still has the image cached: this network does not
+# resolve Docker Hub's CDN (production.cloudfront.docker.com), so any pull that
+# needs new layers fails. Route every job image through the Dependably proxy,
+# which serves manifests and blobs itself (authenticated via the group-level
+# DOCKER_AUTH_CONFIG).
+variables:
+  DEP_IMAGE_REGISTRY: 'dependably.northwardlabs.ca'
+
 default:
   # node:22 — the package requires Node >=22 (package.json engines), unlike the
   # node:20 sibling pipelines.
-  image: node:22
+  image: ${DEP_IMAGE_REGISTRY}/library/node:22
   # Most jobs are read-only or idempotent and safe to cancel + re-run, so make
   # interruptible the default; the side-effecting jobs override it to false.
   interruptible: true
@@ -103,7 +112,7 @@ syntax-check:
 secret-scan:
   stage: test
   image:
-    name: trufflesecurity/trufflehog:3.95.3@sha256:9cc33bb080cac0efbbf228a17667172875b529eeeab01efcc4697adfb55f568a
+    name: ${DEP_IMAGE_REGISTRY}/trufflesecurity/trufflehog:3.95.3@sha256:9cc33bb080cac0efbbf228a17667172875b529eeeab01efcc4697adfb55f568a
     entrypoint: ['']
   variables:
     GIT_DEPTH: 0
@@ -130,7 +139,7 @@ secret-scan:
 sonarqube-check:
   stage: test
   image:
-    name: sonarsource/sonar-scanner-cli:latest
+    name: ${DEP_IMAGE_REGISTRY}/sonarsource/sonar-scanner-cli:latest
     entrypoint: ['']
   variables:
     SONAR_USER_HOME: '${CI_PROJECT_DIR}/.sonar' # analysis task cache location
@@ -191,7 +200,7 @@ sbom:
 # variables aren't configured.
 sbom-publish:
   stage: sbom-publish
-  image: alpine:3
+  image: ${DEP_IMAGE_REGISTRY}/library/alpine:3
   # External write (uploads the BOM to Dependency-Track) — never auto-cancel mid-upload.
   interruptible: false
   needs:

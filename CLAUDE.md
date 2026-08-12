@@ -20,17 +20,21 @@ npm run demo            # vite dev server in demo/ (predemo rebuilds demo conten
 npm run demo:content    # rebuild demo bundle from demo/sample-content into demo/public/docs-content
 npm run build:lib       # vite build (compile-check; the lib actually ships as source)
 npm run check           # node --check on build/cli.js and build/index.js (syntax only)
-npm run deps:check      # @dependably/npm-check lockfile report (advisory; not a CI gate)
+npm run deps:check      # @dependably/npm-check full lockfile report (CI gate; needs network)
+npm run deps:check:offline  # same, rule-based checks only (~0.4s; used by pre-commit)
 npm run lint            # eslint (flat config, ES2024, eslint-plugin-svelte)
 npm run lint:fix        # eslint --fix
 npm run format          # prettier --write .
 npm run format:check    # prettier --check . (the CI gate)
 ```
 
-There is **no test suite**. The automated gates are `lint`, `format:check`, and `check`
-(syntax). A **Husky pre-commit hook** runs `lint-staged` (eslint --fix + prettier --write on
-staged files). CI (`.github/workflows/ci.yml`) runs lint + format:check + check plus a
-**TruffleHog** secret scan on push/PR. Releases (`.github/workflows/release.yml`, on `v*` tags)
+There is **no test suite**. The automated gates are `lint`, `format:check`, `check`
+(syntax), and `deps:check` (lockfile). A **Husky pre-commit hook** runs `lint-staged`
+(eslint --fix + prettier --write on staged files), then — only when `package.json` or
+`package-lock.json` is staged — `npm-check report --offline` (~0.4s, no network). CI
+(`.gitlab-ci.yml`, mirrored in `.github/workflows/ci.yml`) runs lint + format:check +
+check + the full networked `deps-check` plus a **TruffleHog** secret scan on push/PR.
+Releases (`.github/workflows/release.yml`, on `v*` tags)
 `npm pack` the tarball, attach it to a GitHub Release, and generate **SLSA build provenance**
 (`actions/attest-build-provenance`, verify with `gh attestation verify`). Verify behavioral
 changes by running `npm run demo`.

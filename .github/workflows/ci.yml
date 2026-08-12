@@ -37,6 +37,15 @@ jobs:
       - name: Syntax check (build entry points)
         run: npm run check
 
+      # Lockfile supply-chain gate (mirrors the GitLab `deps-check` job).
+      # Full npm-check report: structure, registry-verified integrity hashes,
+      # known vulnerabilities, deprecations, resolved-URL trust, pinning and
+      # install-script approval. Uses the default gate — any known vulnerability
+      # fails, and a scan that cannot reach the registry fails closed rather
+      # than reporting a misleading "clean".
+      - name: Dependency/lockfile check
+        run: npm run deps:check
+
   build:
     runs-on: ubuntu-latest
     steps:

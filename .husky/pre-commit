@@ -3,3 +3,17 @@ if [ ! -d node_modules ]; then
   exit 1
 fi
 npx lint-staged
+
+# Lockfile hygiene gate. Only runs when the manifest or lockfile is actually
+# staged, so ordinary source commits pay nothing.
+#
+# --offline restricts this to the rule-based checks (structure, pinning,
+# resolved-URL trust, orphans, install-script approval) — ~0.4s and no network.
+# The registry-backed scans (integrity hashes, known vulnerabilities,
+# deprecations) deliberately run in the `deps-check` CI job instead: a commit
+# hook must not block on the registry being reachable.
+if git diff --cached --name-only --diff-filter=ACM |
+  grep -qE '^(package\.json|package-lock\.json)$'; then
+  echo "pre-commit: manifest/lockfile staged — running npm-check (offline)"
+  npx npm-check report --offline || exit 1
+fi

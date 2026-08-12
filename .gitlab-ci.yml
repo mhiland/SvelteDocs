@@ -8,7 +8,8 @@
 #
 # Flow:  test  →  build  →  sbom  →  sbom-publish  →  mirror (manual)
 #
-#   test           lint + format:check + syntax check + secret scan on every push/MR
+#   test           lint + format:check + syntax check + lockfile check + secret scan
+#                  on every push/MR
 #   build          exercise the build toolkit (demo:content) + compile the engine (build:lib)
 #   sbom           generate a CycloneDX SBOM (every pipeline), kept as an artifact
 #   sbom-publish   upload the SBOM to Dependency-Track on the default branch (its own
@@ -101,6 +102,29 @@ syntax-check:
   <<: *npm_install
   script:
     - npm run check
+
+# Lockfile supply-chain gate. Runs the full npm-check report against the locked
+# tree: structure/format, integrity hashes re-verified against the registry,
+# known vulnerabilities, deprecation notices, resolved-URL TLS/trust, registry
+# pinning, orphaned entries, unused deps, and install-script approval.
+#
+# Gate semantics: this uses npm-check's DEFAULT gate, which fails the job on any
+# known vulnerability AND fails closed when a registry-backed scan cannot
+# complete (registry unreachable / endpoint unsupported) — an unscannable tree
+# reports as a failure rather than a misleading "clean". If an upstream outage
+# ever needs to be ridden out, add --allow-unresolved rather than deleting the job.
+#
+# Warnings (deprecated transitives, the unapproved libxmljs2 install script) are
+# reported but do NOT fail the job. To make them blocking, add --fail-on count=0.
+#
+# The offline subset of these rules also runs in the Husky pre-commit hook
+# whenever package.json/package-lock.json is staged; this job adds the
+# network-backed half.
+deps-check:
+  stage: test
+  <<: *npm_install
+  script:
+    - npm run deps:check
 
 # Secret scan — fail the pipeline if a committed secret is detected. Pinned by
 # digest so the scanner version can't drift under us. GIT_DEPTH: 0 fetches full

@@ -1,6 +1,6 @@
 {
   "name": "@dependably/svelte-docs",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "A small, reusable Svelte 5 documentation engine: client-rendered sidebar/search/version/i18n docs from a markdown git repo, plus a build toolkit that turns markdown into a static content bundle.",
   "type": "module",
   "license": "UNLICENSED",
@@ -30,6 +30,8 @@
     "predemo": "npm run demo:content",
     "demo": "vite",
     "check": "node --check build/cli.js && node --check build/index.js",
+    "deps:check": "npm-check report",
+    "deps:check:offline": "npm-check report --offline",
     "sbom": "cyclonedx-npm --output-format json --output-file sbom.json",
     "sbom:prod": "cyclonedx-npm --omit dev --output-format json --output-file sbom-prod.json",
     "lint": "eslint .",
@@ -67,6 +69,7 @@
   },
   "devDependencies": {
     "@cyclonedx/cyclonedx-npm": "6.0.0",
+    "@dependably/npm-check": "1.9.0",
     "@eslint/js": "9.39.4",
     "@sveltejs/vite-plugin-svelte": "7.1.2",
     "eslint": "9.39.4",
@@ -81,6 +84,7 @@
     "vite": "8.1.0"
   },
   "allowScripts": {
-    "fsevents": true
+    "fsevents": true,
+    "libxmljs2": false
   }
 }

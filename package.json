@@ -84,6 +84,7 @@
     "vite": "8.1.0"
   },
   "allowScripts": {
-    "fsevents": true
+    "fsevents": true,
+    "libxmljs2": false
   }
 }

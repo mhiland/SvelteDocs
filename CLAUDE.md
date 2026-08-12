@@ -116,6 +116,14 @@ host.
 - **Theming** is entirely via the host's CSS variables (`--bg`, `--text`, `--accent`, `--radius`,
   etc.) and `html[data-theme]`; fallbacks let it work standalone. The engine sets `document.title`
   per page and restores the host's original on unmount.
+- **Install scripts (`allowScripts`):** npm blocks dependency install scripts by default.
+  `fsevents` is allowed; `libxmljs2` is explicitly **denied** (`false`, written by
+  `npm deny-scripts`). Do not flip that to `true` — it is an optional peer of
+  `@cyclonedx/cyclonedx-library` used only for XML validation, and the `sbom` scripts emit
+  JSON, so the native module is never loaded. Approving it would compile a `node-gyp`
+  addon for nothing. The explicit `false` also survives `npm approve-scripts --all` and
+  silences the per-install warning.
+
 - **Dependency refresh:** `package-lock.json` pins intentionally aged versions. The registry
   quarantines new releases for **3 days**, so any version published within the last 3 days will
   fail to resolve. For a targeted bump (e.g. a security patch), pin the one package rather than

@@ -20,6 +20,7 @@ npm run demo            # vite dev server in demo/ (predemo rebuilds demo conten
 npm run demo:content    # rebuild demo bundle from demo/sample-content into demo/public/docs-content
 npm run build:lib       # vite build (compile-check; the lib actually ships as source)
 npm run check           # node --check on build/cli.js and build/index.js (syntax only)
+npm run deps:check      # @dependably/npm-check lockfile report (advisory; not a CI gate)
 npm run lint            # eslint (flat config, ES2024, eslint-plugin-svelte)
 npm run lint:fix        # eslint --fix
 npm run format          # prettier --write .

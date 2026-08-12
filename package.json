@@ -30,6 +30,7 @@
     "predemo": "npm run demo:content",
     "demo": "vite",
     "check": "node --check build/cli.js && node --check build/index.js",
+    "deps:check": "npm-check report",
     "sbom": "cyclonedx-npm --output-format json --output-file sbom.json",
     "sbom:prod": "cyclonedx-npm --omit dev --output-format json --output-file sbom-prod.json",
     "lint": "eslint .",
@@ -67,6 +68,7 @@
   },
   "devDependencies": {
     "@cyclonedx/cyclonedx-npm": "6.0.0",
+    "@dependably/npm-check": "1.8.0",
     "@eslint/js": "9.39.4",
     "@sveltejs/vite-plugin-svelte": "7.1.2",
     "eslint": "9.39.4",

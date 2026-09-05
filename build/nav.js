@@ -38,6 +38,9 @@ function categorize(pages, { basePath, versionPrefix }) {
       type: 'page',
       slug: p.slug,
       title: p.title || p.slug,
+      // Carried into the manifest so a host can build every page's head
+      // (title + description) from one file, e.g. when prerendering.
+      description: p.description || '',
       url: urlFor(p.slug, basePath, versionPrefix),
       order: p.order,
     }

@@ -6,7 +6,7 @@
 // for every locale present, and writes a static bundle:
 //
 //   <outDir>/manifest.json
-//   <outDir>/<version>/<locale>/<page>.json
+//   <outDir>/<version>/<locale>/<page>.json    {schema, slug, title, description, html, toc, prev, next}
 //   <outDir>/<version>/<locale>/search-index.json
 //
 // The bundle is served same-origin and consumed by the <Docs> engine at runtime.
@@ -146,7 +146,7 @@ async function renderPages({ clonePath, locale, basePath, versionPrefix, assetBa
   const pages = []
   for (const f of listMarkdown(clonePath, locale)) {
     const raw = readFileSync(f.absPath, 'utf8')
-    const { html, title, toc, order } = await renderMarkdown(raw, {
+    const { html, title, description, toc, order } = await renderMarkdown(raw, {
       basePath,
       versionPrefix,
       currentDir: f.dir,
@@ -155,6 +155,7 @@ async function renderPages({ clonePath, locale, basePath, versionPrefix, assetBa
     pages.push({
       slug: f.slug,
       title,
+      description,
       html,
       toc,
       order,
@@ -176,6 +177,7 @@ function writePages({ outDir, slug, locale, pages, flat }) {
       schema: 1,
       slug: page.slug,
       title: page.title,
+      description: page.description,
       html: page.html,
       toc: page.toc,
       prev,

@@ -24,8 +24,8 @@ import { load as loadYaml } from 'js-yaml'
 // Split an optional leading `---`-delimited YAML frontmatter block from the
 // markdown body. Replaces gray-matter (whose pinned js-yaml 3.x carries
 // GHSA-h67p-54hq-rp68 and whose v3 `safeLoad` API blocks moving js-yaml forward).
-// Only `title`/`order` are consumed downstream; YAML is parsed with js-yaml's
-// safe `load`. Frontmatter must open on the first line (optional BOM) and close
+// Only `title`/`order`/`description` are consumed downstream; YAML is parsed
+// with js-yaml's safe `load`. Frontmatter must open on the first line (optional BOM) and close
 // with a matching `---`; anything else is treated as plain content, mirroring
 // gray-matter's behaviour for our use.
 function parseFrontmatter(raw) {
@@ -47,6 +47,34 @@ function extractTitle(store) {
       parent.children.splice(index, 1)
       done = true
       return [visit.SKIP, index]
+    })
+  }
+}
+
+// The page's description for search engines and link previews: the plain text
+// of the first paragraph (after the h1 has been removed), collapsed to single
+// spaces and cut at a word boundary so it fits a search-result snippet. A
+// `description` in frontmatter takes precedence (see renderMarkdown).
+const DESCRIPTION_MAX = 155
+
+export function truncateDescription(text, max = DESCRIPTION_MAX) {
+  const collapsed = text.replace(/\s+/g, ' ').trim()
+  if (collapsed.length <= max) return collapsed
+  const cut = collapsed.slice(0, max - 1)
+  const atWord = cut.lastIndexOf(' ')
+  return (atWord > max / 2 ? cut.slice(0, atWord) : cut).replace(/[,;:.]$/, '') + '…'
+}
+
+function extractDescription(store) {
+  return (tree) => {
+    let done = false
+    visit(tree, 'element', (node) => {
+      if (done || node.tagName !== 'p') return
+      const text = toString(node).trim()
+      if (!text) return
+      store.description = truncateDescription(text)
+      done = true
+      return visit.EXIT
     })
   }
 }
@@ -168,7 +196,7 @@ export async function renderMarkdown(
 ) {
   // Strip optional frontmatter (none today, but authors may add it later).
   const { content, data } = parseFrontmatter(raw)
-  const store = { title: '', toc: [] }
+  const store = { title: '', description: '', toc: [] }
 
   const file = await unified()
     .use(remarkParse)
@@ -178,6 +206,7 @@ export async function renderMarkdown(
     .use(rehypeSlug)
     .use(rehypeAutolinkHeadings, { behavior: 'wrap' })
     .use(extractTitle, store)
+    .use(extractDescription, store)
     .use(collectToc, store)
     .use(rewriteLinks, { basePath, versionPrefix, currentDir, assetBaseUrl })
     .use(rewriteImages, { assetBaseUrl, currentDir })
@@ -191,6 +220,10 @@ export async function renderMarkdown(
   return {
     html: String(file),
     title: data.title || store.title || '',
+    description:
+      typeof data.description === 'string' && data.description.trim()
+        ? truncateDescription(data.description)
+        : store.description,
     toc: store.toc,
     order: typeof data.order === 'number' ? data.order : undefined,
   }

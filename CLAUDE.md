@@ -90,7 +90,9 @@ Pipeline: `cli.js` → `index.js` (`buildContentBundle`) orchestrates.
   autolink → shiki → stringify. Sanitize runs _before_ slug/autolink/shiki so untrusted markdown
   HTML is neutralized while the trusted generated output (heading ids, anchors, Shiki spans) is
   emitted verbatim. The first `<h1>` is extracted as the page title and removed from the body;
-  h2/h3 become the TOC.
+  h2/h3 become the TOC; the first paragraph (or frontmatter `description`) becomes a ≤155-char
+  `description`, also carried on each page node in the manifest `nav` so a host can prerender
+  heads from one file.
 - `nav.js` — flat page list → sidebar tree + depth-first prev/next order. Conventions (no
   frontmatter required): `index` first, top-level pages before subdirectory categories, a
   subdirectory becomes a collapsible category (humanized name), within a group `order` frontmatter
@@ -115,7 +117,8 @@ host.
   If you touch `pipeline.js`, preserve the sanitize-before-generate ordering above.
 - **Theming** is entirely via the host's CSS variables (`--bg`, `--text`, `--accent`, `--radius`,
   etc.) and `html[data-theme]`; fallbacks let it work standalone. The engine sets `document.title`
-  per page and restores the host's original on unmount.
+  per page and restores the host's original on unmount; everything else in `<head>` (canonical,
+  meta description) is the host's, fed by the `onPageLoad` prop.
 - **Install scripts (`allowScripts`):** npm blocks dependency install scripts by default.
   `fsevents` is allowed; `libxmljs2` is explicitly **denied** (`false`, written by
   `npm deny-scripts`). Do not flip that to `true` — it is an optional peer of

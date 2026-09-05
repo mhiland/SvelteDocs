@@ -18,6 +18,11 @@
     locales = [],
     fallbackLocale = 'en',
     onNavigate = () => {},
+    // Called after a page's JSON has loaded, with what the host needs to set
+    // its own <head>: the page's URL, title and description. The engine sets
+    // document.title itself; canonical, meta description and the like are
+    // the host's to manage (it knows its origin and locale scheme).
+    onPageLoad = () => {},
     // Top-left brand: the label, and where clicking it goes. `homeUrl` defaults
     // to the site root so embedded docs link back to the host's home page; set
     // it to `basePath` for a standalone docs site.
@@ -146,6 +151,14 @@
         pageError = false
         sidebarOpen = false
         if (data?.title) document.title = data.title
+        if (data) {
+          onPageLoad({
+            url: currentUrl,
+            title: data.title || '',
+            description: data.description || '',
+            usedFallback: fellBack,
+          })
+        }
       } catch {
         if (seq !== loadSeq) return
         pageData = null

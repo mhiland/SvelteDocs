@@ -144,6 +144,8 @@ function copyAssets({ clonePath, outDir, slug, locale }) {
 // Render every markdown page under docs/<locale> to HTML + metadata.
 async function renderPages({ clonePath, locale, basePath, versionPrefix, assetBaseUrl }) {
   const pages = []
+  // Bundle-relative asset paths, so rewriteImages can pair light/dark twins.
+  const assetPaths = new Set(listAssets(clonePath, locale).map((a) => a.rel))
   for (const f of listMarkdown(clonePath, locale)) {
     const raw = readFileSync(f.absPath, 'utf8')
     const { html, title, description, toc, order } = await renderMarkdown(raw, {
@@ -151,6 +153,7 @@ async function renderPages({ clonePath, locale, basePath, versionPrefix, assetBa
       versionPrefix,
       currentDir: f.dir,
       assetBaseUrl,
+      assetPaths,
     })
     pages.push({
       slug: f.slug,

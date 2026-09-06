@@ -162,16 +162,54 @@ function resolveSlug(currentDir, rel) {
 // Absolute (/...), external (http:, data:) and protocol-relative srcs are left
 // untouched. Mirrors rewriteLinks; runs after sanitize so the generated root-
 // relative URL is emitted verbatim.
-function rewriteImages({ assetBaseUrl, currentDir }) {
+//
+// Theme variants: an image has a dark twin when a sibling asset with `.dark`
+// before the extension exists (images/foo.png ↔ images/foo.dark.png). Whichever
+// of the pair the page references, when BOTH exist the light one is emitted with
+// class `docs-img-light` and the dark one with `docs-img-dark`, and docs.css shows
+// the one matching the reader's theme. When only one exists it is emitted alone
+// and serves both themes, so a missing variant degrades to the other rather than
+// to a broken image. `assetPaths` is the set of bundle-relative asset paths for
+// the locale (from listAssets); without it no pairing happens.
+const DARK_SUFFIX_RE = /\.dark(\.[a-z0-9]+)$/i
+
+function themeVariants(resolved, assetPaths) {
+  if (!assetPaths) return null
+  const m = DARK_SUFFIX_RE.exec(resolved)
+  const light = m ? resolved.replace(DARK_SUFFIX_RE, '$1') : resolved
+  const dark = m ? resolved : resolved.replace(/(\.[a-z0-9]+)$/i, '.dark$1')
+  if (light === dark || !assetPaths.has(light) || !assetPaths.has(dark)) return null
+  return { light, dark }
+}
+
+function rewriteImages({ assetBaseUrl, currentDir, assetPaths }) {
   return (tree) => {
-    visit(tree, 'element', (node) => {
+    visit(tree, 'element', (node, index, parent) => {
       if (node.tagName !== 'img' || !node.properties) return
       const src = node.properties.src
       if (typeof src !== 'string' || !src) return
       if (/^[a-z]+:/i.test(src) || src.startsWith('/') || src.startsWith('//')) return
       const resolved = resolveAssetPath(currentDir, src)
       if (!resolved) return
-      node.properties.src = `${assetBaseUrl}/${resolved}`
+      const pair = themeVariants(resolved, assetPaths)
+      if (!pair || !parent || typeof index !== 'number') {
+        node.properties.src = `${assetBaseUrl}/${resolved}`
+        return
+      }
+      node.properties.src = `${assetBaseUrl}/${pair.light}`
+      node.properties.className = ['docs-img-light']
+      const dark = {
+        type: 'element',
+        tagName: 'img',
+        properties: {
+          ...node.properties,
+          src: `${assetBaseUrl}/${pair.dark}`,
+          className: ['docs-img-dark'],
+        },
+        children: [],
+      }
+      parent.children.splice(index + 1, 0, dark)
+      return index + 2
     })
   }
 }
@@ -192,7 +230,7 @@ function resolveAssetPath(currentDir, rel) {
 
 export async function renderMarkdown(
   raw,
-  { basePath = '/docs', versionPrefix = '', currentDir = '', assetBaseUrl = '' } = {},
+  { basePath = '/docs', versionPrefix = '', currentDir = '', assetBaseUrl = '', assetPaths } = {},
 ) {
   // Strip optional frontmatter (none today, but authors may add it later).
   const { content, data } = parseFrontmatter(raw)
@@ -209,7 +247,7 @@ export async function renderMarkdown(
     .use(extractDescription, store)
     .use(collectToc, store)
     .use(rewriteLinks, { basePath, versionPrefix, currentDir, assetBaseUrl })
-    .use(rewriteImages, { assetBaseUrl, currentDir })
+    .use(rewriteImages, { assetBaseUrl, currentDir, assetPaths })
     .use(rehypeShiki, {
       themes: { light: 'github-light', dark: 'github-dark' },
       defaultColor: false,

@@ -33,6 +33,25 @@ under `docs/<locale>/`, and writes:
 The bundle is served same-origin (e.g. at `/docs-content`) and fetched by the
 engine at runtime. (`<git-url>` may be a tokenized HTTPS URL in CI.)
 
+## Section pages
+
+A directory under `docs/<locale>/` becomes a collapsible sidebar section. Give it
+an `index.md` and that page becomes the section itself: the sidebar row is titled
+from the page (not the folder name) and links to it, while the caret beside it
+collapses or expands the group. The index page is not repeated among the
+children. Sections without an index keep the humanised folder name and a
+toggle-only row. Sections sort by the index page's `order` frontmatter, then by
+title, like pages do.
+
+## Light and dark images
+
+Markdown images need no special syntax. When an image has a sibling with `.dark`
+before its extension — `images/overview.png` and `images/overview.dark.png` — the
+build emits both, and the stylesheet shows the one matching the host theme
+(`data-theme`, falling back to `prefers-color-scheme`). A page may reference
+either name. When only one of the pair exists it is used for both themes, so a
+missing variant never produces a broken image.
+
 ## Render in a host app
 
 ```svelte

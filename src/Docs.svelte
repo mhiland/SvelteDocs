@@ -113,7 +113,10 @@
     const map = new Map()
     for (const node of navTree) {
       if (node.type === 'page') map.set(node.url, node.slug)
-      else if (node.children) for (const child of node.children) map.set(child.url, child.slug)
+      else {
+        if (node.url && node.indexSlug) map.set(node.url, node.indexSlug)
+        if (node.children) for (const child of node.children) map.set(child.url, child.slug)
+      }
     }
     return map
   })
@@ -174,7 +177,10 @@
     const slugs = new Set()
     for (const node of tree) {
       if (node.type === 'page') slugs.add(node.slug)
-      else for (const child of node.children) slugs.add(child.slug)
+      else {
+        if (node.indexSlug) slugs.add(node.indexSlug)
+        for (const child of node.children) slugs.add(child.slug)
+      }
     }
     return slugs
   }

@@ -1,6 +1,7 @@
 import { mount } from 'svelte'
 import Docs from '../src/index.js'
 import '../src/styles/docs.css'
+import { ui, applyTheme, toggleTheme } from './theme.svelte.js'
 
 // Minimal host CSS variables so the demo looks reasonable standalone (the real
 // host — dependably-www — already defines these).
@@ -11,9 +12,15 @@ const style = document.createElement('style')
 style.textContent = css
 document.head.appendChild(style)
 
+applyTheme(ui.theme)
+
 mount(Docs, {
   target: document.getElementById('app'),
   props: {
+    get theme() {
+      return ui.theme
+    },
+    onToggleTheme: toggleTheme,
     basePath: '/docs',
     siteName: 'Dependably',
     homeUrl: '/docs',

@@ -191,6 +191,51 @@
   letter-spacing: 0.03em;
   cursor: pointer;
 }
+.docs-sidebar-cat-row {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  margin-top: 0.4rem;
+  padding: 0 0 0.2rem;
+}
+.docs-sidebar-cat-toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  padding: 0;
+  margin-left: 0.2rem;
+  background: none;
+  border: 0;
+  border-radius: var(--_radius);
+  color: var(--_text);
+  font: inherit;
+  cursor: pointer;
+}
+.docs-sidebar-cat-toggle:hover {
+  background: var(--_bg2);
+}
+.docs-sidebar-cat-link {
+  flex: 1;
+  min-width: 0;
+  padding: 0.3rem 0.4rem;
+  color: var(--_text);
+  text-decoration: none;
+  border-radius: var(--_radius);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.docs-sidebar-cat-link:hover {
+  background: var(--_bg2);
+}
+.docs-sidebar-cat-link[aria-current='page'] {
+  color: var(--_accent);
+  background: var(--_accent-soft);
+}
 .docs-caret {
   display: inline-block;
   transition: transform 0.15s;
@@ -257,6 +302,25 @@
   margin: 1rem 0;
   border: 1px solid var(--_border);
   border-radius: var(--_radius);
+}
+/* Theme-paired images (build emits both when a `.dark` twin exists): show the
+   one matching the host theme, mirroring the Shiki dual-theme rules below. */
+.docs-content img.docs-img-dark {
+  display: none;
+}
+html[data-theme='dark'] .docs-content img.docs-img-light {
+  display: none;
+}
+html[data-theme='dark'] .docs-content img.docs-img-dark {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme='light']) .docs-content img.docs-img-light {
+    display: none;
+  }
+  html:not([data-theme='light']) .docs-content img.docs-img-dark {
+    display: block;
+  }
 }
 .docs-content table {
   border-collapse: collapse;

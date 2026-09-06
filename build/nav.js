@@ -4,9 +4,14 @@
 // Conventions (content has no frontmatter today):
 //   - `index` is always first.
 //   - Top-level pages come before categories.
-//   - A subdirectory becomes a collapsible category; its humanised name is the
-//     title (e.g. "package-managers" → "Package managers").
+//   - A subdirectory becomes a collapsible category. When it holds an `index`
+//     page, that page IS the category: the category takes its url, title and
+//     description and the page is not repeated among the children, so the
+//     sidebar row links to it and only the caret toggles the group. Without an
+//     index the humanised directory name is the title (e.g. "package-managers"
+//     → "Package managers") and the row is toggle-only.
 //   - Within a group: explicit `order` frontmatter wins, then title, then slug.
+//     Categories sort the same way, using their index page's `order`.
 
 export function urlFor(slug, basePath, versionPrefix) {
   const url = `${basePath}${versionPrefix}/${slug}`.replace(/\/index$/, '')
@@ -51,18 +56,33 @@ function categorize(pages, { basePath, versionPrefix }) {
     const top = dir.split('/')[0]
     if (!categories.has(top))
       categories.set(top, { type: 'category', slug: top, title: humanize(top), children: [] })
-    categories.get(top).children.push(node)
+    const cat = categories.get(top)
+    if (p.slug === `${top}/index`) {
+      // The section's own page: promote it onto the category node.
+      cat.index = node
+      cat.title = node.title
+      cat.description = node.description
+      cat.url = node.url
+      cat.indexSlug = node.slug
+      cat.order = node.order
+    } else {
+      cat.children.push(node)
+    }
   }
 
   return { roots, categories }
 }
 
-// Depth-first flatten for prev/next (categories are not themselves pages).
+// Depth-first flatten for prev/next. A category's index page (when it has one)
+// comes first, then its children; the category node itself is not a page.
 function flattenTree(tree) {
   const flat = []
   for (const node of tree) {
     if (node.type === 'page') flat.push(node)
-    else for (const child of node.children) flat.push(child)
+    else {
+      if (node.index) flat.push(node.index)
+      for (const child of node.children) flat.push(child)
+    }
   }
   return flat
 }
@@ -71,9 +91,13 @@ export function buildNav(pages, { basePath, versionPrefix }) {
   const { roots, categories } = categorize(pages, { basePath, versionPrefix })
 
   roots.sort(sortEntries)
-  const cats = [...categories.values()].sort((a, b) => a.title.localeCompare(b.title))
+  const cats = [...categories.values()].sort(sortEntries)
   for (const c of cats) c.children.sort(sortEntries)
 
   const tree = [...roots, ...cats]
-  return { tree, flat: flattenTree(tree) }
+  const flat = flattenTree(tree)
+  // The manifest only needs the lightweight shape; `index` duplicates fields
+  // already lifted onto the category, so it stays build-internal.
+  for (const c of cats) delete c.index
+  return { tree, flat }
 }

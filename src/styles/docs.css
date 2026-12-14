@@ -264,6 +264,11 @@
   margin-top: 1.5rem;
   font-size: 1.15rem;
 }
+/* The header is sticky, so a heading scrolled to the very top of the viewport
+   sits underneath it. Stop short by the same offset the side rails use. */
+.docs-content [id] {
+  scroll-margin-top: 4rem;
+}
 .docs-content h2 a,
 .docs-content h3 a {
   color: inherit;

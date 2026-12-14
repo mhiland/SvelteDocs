@@ -4,7 +4,7 @@
 # downstream public mirror. The package ships as Svelte SOURCE and is private /
 # UNLICENSED, so there is no registry-publish step — the pipeline lints, builds
 # (compile-checks), generates an SBOM, ships it to Dependency-Track, and (on a
-# manual gate, on the default branch or a tag) mirrors main + tags back to GitHub.
+# manual gate, on the default branch or a tag) mirrors that commit to GitHub.
 #
 # Flow:  test  →  build  →  sbom  →  sbom-publish  →  mirror (manual)
 #
@@ -14,11 +14,13 @@
 #   sbom           generate a CycloneDX SBOM (every pipeline), kept as an artifact
 #   sbom-publish   upload the SBOM to Dependency-Track on the default branch (its own
 #                  stage so it never races the `sbom` job in the shared build dir)
-#   publish-github manual gate (last stage) that mirrors main + tags to the public
-#                  GitHub repo — reachable only after every earlier stage has
-#                  passed. Offered on the default branch and on tag pipelines, so a
-#                  release tag can be pushed with one click. Pushing the tag there
-#                  fires the GitHub Release workflow (.github/workflows/release.yml).
+#   publish-github manual gate (last stage) that mirrors the commit (and, on a tag
+#                  pipeline, its tag) to the public GitHub repo as one signed
+#                  squash commit (ci/mirror-to-github.sh) — reachable only after
+#                  every earlier stage has passed. Offered on the default branch
+#                  and on tag pipelines, so a release tag can be pushed with one
+#                  click. Pushing the tag there fires the GitHub Release workflow
+#                  (.github/workflows/release.yml).
 #
 # Required CI/CD variables (Settings → CI/CD → Variables):
 #   dependencyTrack_url   Dependency-Track base URL, e.g. https://dtrack.example.com
@@ -27,8 +29,11 @@
 #                         on mhiland/SvelteDocs — used by `publish-github`. Set
 #                         Masked; if Protected, also protect the release tags (or
 #                         the tag-pipeline mirror job won't see it).
-#   GITHUB_MIRROR_REPO    (optional) override the GitHub push URL; defaults to
-#                         https://github.com/mhiland/SvelteDocs.git
+#   RELEASE_SIGNING_KEY_B64  base64 of the passphrase-less SSH key that signs the
+#                         mirror commit and tag. Protected + Masked, so `main`
+#                         and the release tags must be protected refs.
+#   RELEASE_BOT_EMAIL     a verified email of the GitHub account that holds that
+#                         signing key (the mirror commit's author and committer).
 
 # Run ONE pipeline per change: a merge-request pipeline when an MR is open, the
 # branch pipeline on the default branch, and tag pipelines — while suppressing the
@@ -284,9 +289,19 @@ sbom-publish:
 # (retained) job log even on a push error. GITHUB_TOKEN must be a Masked CI/CD variable.
 publish-github:
   stage: mirror
+  # Debian + apt: the runners resolve the Debian mirrors, and Debian stable ships
+  # git 2.47 (SSH signing needs git 2.34 or later) plus ssh-keygen via
+  # openssh-client.
+  image: ${DEP_IMAGE_REGISTRY}/library/debian:stable-slim
+  # Cancellation must not race a push.
   interruptible: false
   variables:
+    GIT_STRATEGY: clone
+    # Full history: the script's drift guard resolves GitHub's head back to a
+    # commit in this repository.
     GIT_DEPTH: '0'
+  # One mirror run at a time: two concurrent runs would both build on the same
+  # GitHub head and the second push would be rejected as a non-fast-forward.
   resource_group: publish-github
   rules:
     # Manual mirror on the default branch...
@@ -294,25 +309,16 @@ publish-github:
       when: manual
       allow_failure: false
     # ...and on tag pipelines, so cutting a release (tag + version bump) offers a
-    # one-click push of main + tags to GitHub, which fires the Release workflow.
+    # one-click push of the release commit + its tag to GitHub, which fires the
+    # Release workflow. Run a tag's mirror job before mirroring any later commit
+    # of the default branch: the script refuses to move GitHub backwards.
     - if: '$CI_COMMIT_TAG'
       when: manual
       allow_failure: false
   script:
-    - |
-      if [ -z "$GITHUB_TOKEN" ]; then
-        echo "ERROR: GITHUB_TOKEN must be set as a masked CI/CD variable." >&2
-        exit 1
-      fi
-    - GITHUB_REPO="${GITHUB_MIRROR_REPO:-https://github.com/mhiland/SvelteDocs.git}"
-    - git remote remove github 2>/dev/null || true
-    - git remote add github "$GITHUB_REPO"
-    - |
-      set -eu
-      AUTH=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')
-      echo "Mirroring $CI_DEFAULT_BRANCH + tags to $GITHUB_REPO"
-      git -c http.extraheader="Authorization: Basic ${AUTH}" \
-        push github "HEAD:refs/heads/${CI_DEFAULT_BRANCH}"
-      git -c http.extraheader="Authorization: Basic ${AUTH}" \
-        push github --tags
-    - echo "✓ Mirrored $CI_DEFAULT_BRANCH + tags to $GITHUB_REPO"
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git openssh-client ca-certificates
+    # GitLab history is not pushed as-is. The script publishes ONE SSH-signed
+    # squash commit (and, on a tag pipeline, a signed annotated tag) under the
+    # release bot's identity, so no contributor's commit email reaches GitHub —
+    # a plain `git push` was rejected there with GH007 (email privacy).
+    - bash ci/mirror-to-github.sh mhiland/SvelteDocs

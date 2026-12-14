@@ -1,5 +1,6 @@
 <script>
-  import { DocsRouter, parseRoute } from './router.svelte.js'
+  import { tick } from 'svelte'
+  import { DocsRouter, parseRoute, scrollToFragment } from './router.svelte.js'
   import { makeT } from './i18n/strings.js'
   import Sidebar from './components/Sidebar.svelte'
   import Toc from './components/Toc.svelte'
@@ -154,6 +155,14 @@
         pageError = false
         sidebarOpen = false
         if (data?.title) document.title = data.title
+        // A link to a heading on another page, or a deep link, names an
+        // element that only exists now. Wait for the article to render, then
+        // finish the jump the router could not make.
+        const pendingHash = router?.takePendingHash()
+        if (data && pendingHash) {
+          await tick()
+          if (seq === loadSeq) scrollToFragment(pendingHash)
+        }
         if (data) {
           onPageLoad({
             url: currentUrl,
